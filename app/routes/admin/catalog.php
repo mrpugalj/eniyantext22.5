@@ -74,15 +74,17 @@ $router->get('/admin/products', function (Request $r) {
         'prep' => function (array $rows) {
             if (!$rows) return $rows; $in = implode(',', array_map('intval', array_column($rows, 'id'))); $v = $m = [];
             foreach (Db::all("SELECT * FROM variants WHERE active=1 AND product_id IN ($in)") as $x) $v[$x['product_id']][] = $x; foreach (Db::all("SELECT product_id, COUNT(*) n, MIN(sort) s FROM product_media WHERE product_id IN ($in) GROUP BY product_id") as $x) $m[$x['product_id']] = (int) $x['n'];
-            foreach ($rows as &$p) $p['miss'] = Catalog::missing($p, $v[$p['id']] ?? [], $m[$p['id']] ?? 0); return $rows;
+            $pic = []; foreach (Db::all("SELECT product_id, file FROM product_media WHERE product_id IN ($in) ORDER BY sort, id") as $x) $pic[$x['product_id']] ??= $x['file'];
+            foreach ($rows as &$p) { $p['miss'] = Catalog::missing($p, $v[$p['id']] ?? [], $m[$p['id']] ?? 0); $p['pic'] = $pic[$p['id']] ?? null; } return $rows;
         },
         'filters' => Grid::filters($r, '/admin/products', ['q' => ['Code, name, SKU or barcode', 'search'], 'cat' => ['Category', $cats], 'sold' => ['Sales', ['' => 'Any', '1' => 'Has sold', '0' => 'Never sold']]], ['state' => $st]),
         'bulk' => $bulk ? '<form id="bulk" method="post" action="/admin/products/bulk" class="row wrap bulkbar">' . Ui::csrf() . '<label class="f"><span>With the ticked products</span><select name="action">' . $bulk . '</select></label><button class="btn sm">Check first…</button></form>' : '',
         'cols' => ['pick' => ['l' => '', 'th' => '<input type="checkbox" data-all="ids[]" aria-label="Tick all products on this page">', 'h' => fn ($p) => '<input type="checkbox" name="ids[]" value="' . $p['id'] . '" form="bulk" aria-label="Tick ' . Ui::e($p['code']) . '">'],
-            'code' => ['l' => 'Code', 's' => 'p.code', 'h' => fn ($p) => '<a href="/admin/products/' . $p['id'] . '">' . Ui::e($p['code']) . '</a>'], 'name' => ['l' => 'Name', 's' => 'p.name', 'h' => 'name'], 'cat' => ['l' => 'Category', 's' => 'c.name', 'h' => 'cat'], 'state' => ['l' => 'State', 's' => 'p.status', 'h' => fn ($p) => Ui::pill(Catalog::state($p)) . ($p['publish_at'] ? '<br><small>' . Ui::ist($p['publish_at'], 'd M, H:i') . '</small>' : '')],
+            'photo' => ['l' => 'Photo', 'h' => fn ($p) => '<a class="thumb" href="/admin/products/' . $p['id'] . '" tabindex="-1" aria-hidden="true">' . ($p['pic'] ? View::pic($p['pic'], '', '64px') : '<span class="nopic">No photo</span>') . '</a>'],
+            'code' => ['l' => 'Code', 's' => 'p.code', 'h' => fn ($p) => '<a href="/admin/products/' . $p['id'] . '">' . Ui::e($p['code']) . '</a>'], 'name' => ['l' => 'Name', 's' => 'p.name', 'h' => fn ($p) => '<a class="pname" href="/admin/products/' . $p['id'] . '">' . Ui::e($p['name']) . '</a>'], 'cat' => ['l' => 'Category', 's' => 'c.name', 'h' => 'cat'], 'state' => ['l' => 'State', 's' => 'p.status', 'h' => fn ($p) => Ui::pill(Catalog::state($p)) . ($p['publish_at'] ? '<br><small>' . Ui::ist($p['publish_at'], 'd M, H:i') . '</small>' : '')],
             'price' => ['l' => 'Price', 'n' => 1, 's' => 'x.price', 'h' => fn ($p) => $p['price'] === null ? '—' : Ui::m((int) $p['price']) . ($p['price_to'] > $p['price'] ? '+' : '')], 'avail' => ['l' => 'Available', 'n' => 1, 's' => 'x.avail', 't' => 'SUM(x.avail)', 'h' => 'avail'], 'vars' => ['l' => 'Variants', 'n' => 1, 's' => 'x.n', 'off' => 1, 'h' => 'variants_n'], 'net' => ['l' => 'Pieces sold', 'n' => 1, 's' => 'net', 't' => 'SUM(s.net)', 'h' => 'net'], 'last' => ['l' => 'Last sale', 's' => 's.last_sale', 'off' => 1, 'h' => fn ($p) => Ui::ist($p['last_sale'], 'd M Y')],
             'miss' => ['l' => 'Needed to sell online', 'h' => fn ($p) => $p['miss']['sell'] ? '<span class="warnc">' . Ui::e(implode(', ', array_slice($p['miss']['sell'], 0, 4)) . (count($p['miss']['sell']) > 4 ? '…' : '')) . '</span>' : '✓ ready'], 'sort' => ['l' => 'Shop order', 'n' => 1, 'off' => 1, 's' => 'p.sort', 'h' => 'sort'], 'up' => ['l' => 'Changed', 's' => 'p.updated_at', 'off' => 1, 'h' => fn ($p) => Ui::ist($p['updated_at'])]]]);
-    return Ui::page('products', 'Products', (Perm::can($u, 'products.edit') ? '<p class="row wrap"><a class="btn" href="/admin/products/new">New product</a><a class="btn ghost" href="/admin/products/import">Import from CSV</a></p>' : '') . Ui::tabs('/admin/products', ADMIN_PRODUCT_TABS, $st, 'state') . $g, $u);
+    return Ui::page('products', 'Products', (Perm::can($u, 'products.edit') ? '<p class="row wrap pagebar"><a class="btn" href="/admin/products/new">' . Ui::icon('plus') . 'Add product</a><a class="btn ghost" href="/admin/content?tab=departments">' . Ui::icon('grid') . 'Categories</a><a class="btn ghost" href="/admin/products/import">' . Ui::icon('download') . 'Import from CSV</a></p>' : '') . Ui::tabs('/admin/products', ADMIN_PRODUCT_TABS, $st, 'state') . $g, $u);
 });
 
 function admin_product_skip(array $p, string $act): string
@@ -110,8 +112,22 @@ $router->post('/admin/products/bulk', function (Request $r) {
 
 $router->get('/admin/products/new', function () {
     $u = Ui::staff('products.edit'); $cats = []; foreach (Catalog::categories() as $c) $cats[$c['id']] = $c['name'];
-    return Ui::page('products', 'New product', '<form method="post" action="/admin/products/new" class="panel stack narrow">' . Ui::csrf() . Ui::input('code', 'Product code (e.g. ET-037)', '', 'text', 'required pattern="[A-Za-z0-9-]{2,32}"') . Ui::input('name', 'Name', '', 'text', 'required maxlength="190"') . Ui::select('category_id', 'Category', $cats)
-        . Ui::input('sizes', 'Sizes, separated by commas (leave empty for one size)', '', 'text', 'placeholder="S, M, L, XL"') . Ui::input('colours', 'Colours, separated by commas (optional)', '', 'text', 'placeholder="Red, Green"') . '<button class="btn">Create draft</button></form>', $u);
+    // suggest the next free code in the shop's own pattern (ET-036 → ET-037)
+    $next = '';
+    if ($last = Db::val("SELECT code FROM products WHERE code REGEXP '^[A-Za-z]+-[0-9]+$' ORDER BY CAST(SUBSTRING_INDEX(code,'-',-1) AS UNSIGNED) DESC LIMIT 1")) {
+        [$pre, $num] = explode('-', (string) $last); $n = (int) $num;
+        do { $n++; $next = strtoupper($pre) . '-' . str_pad((string) $n, strlen($num), '0', STR_PAD_LEFT); } while (Db::val('SELECT 1 FROM products WHERE code=?', [$next]));
+    }
+    $steps = '<ol class="steps"><li class="on"><b>1</b>Basic details</li><li><b>2</b>Photos, price & description</li><li><b>3</b>Publish</li></ol>';
+    $form = '<form method="post" action="/admin/products/new" class="panel stack">' . Ui::csrf()
+        . '<div class="grid2">' . Ui::input('name', 'Product name', '', 'text', 'required maxlength="190" placeholder="e.g. Red Kanchipuram Silk Saree" autofocus')
+        . Ui::input('code', 'Product code', $next, 'text', 'required pattern="[A-Za-z0-9-]{2,32}" placeholder="ET-037"') . '</div>'
+        . (count($cats) ? Ui::select('category_id', 'Category', $cats) . '<p class="hint">Need a new category? <a href="/admin/content?tab=departments">Add it here</a>, then come back.</p>' : '<p class="note bad">Add a category first: <a href="/admin/content?tab=departments">Categories</a>.</p>')
+        . '<div class="grid2">' . Ui::input('sizes', 'Sizes (optional)', '', 'text', 'placeholder="S, M, L, XL"') . Ui::input('colours', 'Colours (optional)', '', 'text', 'placeholder="Red, Green"') . '</div>'
+        . '<p class="hint">Separate sizes and colours with commas. Leave both empty for a single item such as a saree.</p>'
+        . '<div class="row"><button class="btn">Continue →</button><a class="btn ghost" href="/admin/products">Cancel</a></div></form>';
+    $help = '<aside class="panel helpbox"><h2>How it works</h2><p>1. Give the product a name and pick its category.</p><p>2. On the next screen add <b>photos</b>, the <b>price</b>, a short <b>description</b> and the <b>stock</b>.</p><p>3. Press <b>Publish</b> and it appears on the website.</p><p class="hint">It stays a hidden draft until you publish it.</p></aside>';
+    return Ui::page('products', 'Add a product', $steps . '<div class="formwrap">' . $form . $help . '</div>', $u);
 });
 
 /** Every size × colour that does not exist yet. */

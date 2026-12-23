@@ -26,11 +26,27 @@ $router->get('/admin/', function (Request $r) {
     $u = Ui::staff('dashboard.view');
     $items = Queue::items($u); $q = '';
     foreach (Queue::counts($items) as $k => $c) $q .= '<a class="q p' . $c['prio'] . '" href="/admin/queue?kind=' . $k . '"><b>' . $c['n'] . '</b><span>' . Ui::e(Queue::KINDS[$k][0]) . '</span><small>' . ($c['late'] ? '<span class="late">' . $c['late'] . ' overdue</span>' : 'on time') . ($c['oldest'] ? ' · oldest ' . Ui::age($c['oldest']) : '') . '</small></a>';
-    $body = '<h2>Needs action</h2>' . ($q ? '<div class="queues">' . $q . '</div>' : '<p class="empty big">Nothing is waiting for you.</p>');
 
-    $quick = '';
-    foreach ([['orders.view', '/admin/orders?tab=pack', 'Orders to pack'], ['shipping.manage', '/admin/shipping', 'Pack & ship'], ['products.edit', '/admin/products/new', 'New product'], ['inventory.adjust', '/admin/inventory', 'Receive stock'], ['leads.manage', '/admin/support', 'Reply to enquiries'], ['coupons.edit', '/admin/promotions/new', 'Plan an offer'], ['payments.reconcile', '/admin/finance?tab=daily', 'Daily reconciliation']] as [$p, $h, $l]) if (Perm::can($u, $p)) $quick .= '<a class="btn sm ghost" href="' . $h . '">' . $l . '</a> ';
-    $body .= '<p class="row wrap">' . $quick . '</p>';
+    // big shortcuts for the everyday jobs
+    $nProd = (int) Db::val("SELECT COUNT(*) FROM products WHERE status<>'archived'"); $nCat = (int) Db::val('SELECT COUNT(*) FROM categories');
+    $nNew = Perm::can($u, 'orders.view') ? (int) Db::val("SELECT COUNT(*) FROM orders WHERE placed_at >= UTC_TIMESTAMP() - INTERVAL 1 DAY") : 0;
+    $tiles = '';
+    foreach ([
+        ['products.edit', '/admin/products/new', 'plus', 'Add a product', 'Name, photos, price and sizes', 't-main'],
+        ['orders.view', '/admin/orders', 'bag', 'Orders', $nNew ? "$nNew new in the last 24 hours" : 'See and manage every order', ''],
+        ['products.view', '/admin/products', 'tag', 'Products', "$nProd products in the shop", ''],
+        ['content.edit', '/admin/content?tab=departments', 'grid', 'Categories', "$nCat categories · add or rename", ''],
+        ['content.edit', '/admin/content', 'brush', 'Edit website', 'Pages, menu, text and photos', ''],
+        ['content.edit', '/admin/content?tab=blocks', 'layout', 'Home page', 'Banners and sections', ''],
+        ['shipping.view', '/admin/shipping', 'truck', 'Pack & ship', 'Parcels waiting to go out', ''],
+        ['shipping.rules', '/admin/shipping/rules', 'route', 'Delivery charges', 'Boxes, rates and PIN codes', ''],
+        ['inventory.adjust', '/admin/inventory', 'box', 'Stock', 'Receive or correct stock', ''],
+        ['coupons.edit', '/admin/promotions', 'gift', 'Offers & coupons', 'Discounts and sale prices', ''],
+        ['leads.manage', '/admin/support', 'chat', 'Messages', 'Customer enquiries', ''],
+        ['settings.edit', '/admin/settings?tab=store', 'store', 'Store settings', 'Shop name, GST, payment, COD', ''],
+    ] as [$p, $h, $ic, $t, $d, $cls]) if (Perm::can($u, $p)) $tiles .= '<a class="tile ' . $cls . '" href="' . $h . '">' . Ui::icon($ic) . '<b>' . Ui::e($t) . '</b><small>' . Ui::e($d) . '</small></a>';
+    $body = ($tiles ? '<section class="tiles" aria-label="Shortcuts">' . $tiles . '</section>' : '')
+        . '<h2>Needs your attention</h2>' . ($q ? '<div class="queues">' . $q . '</div>' : '<p class="empty big">All caught up. Nothing is waiting for you.</p>');
 
     if (Perm::can($u, 'reports.view')) {
         [$from, $to, $pick, $preset] = Ui::period($r, '/admin/', '7d'); $len = strtotime($to . ' UTC') - strtotime($from . ' UTC'); $pf = gmdate('Y-m-d H:i:s', strtotime($from . ' UTC') - $len);
@@ -44,7 +60,7 @@ $router->get('/admin/', function (Request $r) {
         $body .= '<h2>Latest orders</h2>' . Ui::table($rows, ['Order' => fn ($x) => '<a href="/admin/orders/' . Ui::e($x['public_id']) . '">#' . $x['number'] . '</a>', 'Placed' => fn ($x) => Ui::ist($x['placed_at']), 'Customer' => fn ($x) => Ui::e($x['name']), 'Total' => fn ($x) => Ui::m((int) $x['total_paise']), 'Payment' => fn ($x) => Ui::pill($x['payment_status']), 'Status' => fn ($x) => Ui::pill($x['status'])], 'No orders yet.');
     }
     if (Perm::can($u, 'products.publish') && ($todo = array_filter(App\Readiness::items(), fn ($x) => !$x[1]))) $body .= '<section class="panel"><h2>Before you sell online</h2><ul class="ready">' . implode('', array_map(fn ($x) => '<li>' . Ui::e($x[0]) . ($x[2] ? ' <a href="' . $x[2] . '">Open</a>' : '') . '</li>', $todo)) . '</ul></section>';
-    return Ui::page('overview', 'Good to see you, ' . explode(' ', $u['name'])[0], Ui::stamp() . $body, $u);
+    return Ui::page('overview', 'Hello, ' . explode(' ', $u['name'])[0] . ' 👋', Ui::stamp() . $body, $u);
 });
 
 $router->get('/admin/business', function (Request $r) {

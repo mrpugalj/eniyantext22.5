@@ -196,3 +196,31 @@ main{overflow-x:clip}
 @media (max-width:820px) and (prefers-reduced-motion:reduce){
   .slide.is-active .fan .c0 img{animation:none}
 }
+
+/* phones: compact product cards so more products fit on one screen (2 per row, shorter cards) */
+@media (max-width:640px){
+  .grid:not(.swipe){gap:16px 10px!important}
+  .grid:not(.swipe) .pcard-media{border-radius:14px}
+  .grid:not(.swipe) .pcard-body{padding:8px 1px 0}
+  .grid:not(.swipe) .pcard h3{font-size:14px;line-height:1.25;min-height:2.5em}
+  .grid:not(.swipe) .pcard-foot{flex-direction:row;align-items:center;gap:6px;margin-top:6px}
+  .grid:not(.swipe) .pcard-foot>.price{font-size:13px}
+  .grid:not(.swipe) .pcard-acts{gap:6px}
+  .grid:not(.swipe) .pcard-acts .wa-btn{height:34px;font-size:12px;gap:5px}
+  .grid:not(.swipe) .pcard-acts .wa-btn .ic{width:15px;height:15px}
+  .grid:not(.swipe) .pcard-acts .bag-btn{width:34px;height:34px}
+  .grid:not(.swipe) .pcard .tools{top:7px;right:7px}
+  .grid:not(.swipe) .pcard .tools button{width:32px;height:32px}
+  .grid:not(.swipe) .pcard .tools button .ic{width:15px;height:15px}
+  .grid:not(.swipe) .pcard .tags{top:7px;left:7px}
+  /* shop lists: short header and one-line search + sort, so products start higher */
+  :is([data-page="shop"],[data-page="new"],[data-page="bulk"]) .page-hero{padding-block:12px 14px}
+  :is([data-page="shop"],[data-page="new"],[data-page="bulk"]) .page-hero p{display:none}
+  :is([data-page="shop"],[data-page="new"],[data-page="bulk"]) .page-hero h1{font-size:30px}
+  :is([data-page="shop"],[data-page="new"],[data-page="bulk"]) .page-hero .crumbs{margin-bottom:2px}
+  :is([data-page="shop"],[data-page="new"],[data-page="bulk"]) #results{padding-top:12px!important}
+  .toolbar{gap:8px;margin-bottom:12px}
+  .toolbar .l:has(#shopSearch){flex-wrap:nowrap;width:100%;gap:8px}
+  .toolbar .l:has(#shopSearch) #shopSearch{flex:1;min-width:0!important}
+  .toolbar .l:has(#shopSearch) select.field{flex:none;max-width:42%}
+}
