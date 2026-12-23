@@ -23,8 +23,10 @@ final class Ui
         $u = StaffAuth::user();
         if (!$u) throw HttpException::redirect('/admin/login');
         if ($u['must_rotate']) throw HttpException::redirect('/admin/rotate');
-        if (!$u['mfa_enabled']) throw HttpException::redirect('/admin/mfa/enrol');
-        if (!$u['mfa_passed']) throw HttpException::redirect('/admin/mfa');
+        if (StaffAuth::mfaRequired()) {
+            if (!$u['mfa_enabled']) throw HttpException::redirect('/admin/mfa/enrol');
+            if (!$u['mfa_passed']) throw HttpException::redirect('/admin/mfa');
+        }
         Perm::require($u, $perm);
         return $u;
     }

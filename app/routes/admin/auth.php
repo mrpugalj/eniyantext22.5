@@ -50,6 +50,7 @@ $router->post('/admin/rotate', function (Request $r) {
 
 $router->get('/admin/mfa/enrol', function () {
     $u = StaffAuth::user() ?? throw HttpException::redirect('/admin/login');
+    if (!StaffAuth::mfaRequired()) throw HttpException::redirect('/admin/');
     if ($u['must_rotate']) throw HttpException::redirect('/admin/rotate');
     if ($u['mfa_enabled']) throw HttpException::redirect('/admin/mfa');
     $secret = Session::get('mfa_pending') ?: Totp::newSecret();
@@ -76,6 +77,7 @@ $router->post('/admin/mfa/enrol', function (Request $r) {
 
 $router->get('/admin/mfa', function () {
     $u = StaffAuth::user() ?? throw HttpException::redirect('/admin/login');
+    if (!StaffAuth::mfaRequired()) throw HttpException::redirect('/admin/');
     if (!$u['mfa_enabled']) throw HttpException::redirect('/admin/mfa/enrol');
     if ($u['mfa_passed']) throw HttpException::redirect('/admin/');
     return Ui::page('', 'Two-step sign-in', '<form method="post" class="panel narrow stack" action="/admin/mfa">' . Ui::csrf()

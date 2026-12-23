@@ -36,7 +36,7 @@ try {
             $id = StaffAuth::create($email, $name, 'owner', $pass, true);
             \App\Audit::log('staff.create_owner_cli', 'staff', $id, ['email' => $email], 'cli', ['id' => null, '_type' => 'system']);
             $out("Owner created. One-time password (shown once, change it at first sign-in): $pass");
-            $out('Sign in at ' . Env::siteUrl() . '/admin/login: you will be asked to choose a password and set up two-step sign-in.');
+            $out('Sign in at ' . Env::siteUrl() . '/admin/login: you will be asked to choose your own password' . (StaffAuth::mfaRequired() ? ' and set up two-step sign-in.' : '.'));
             break;
         case 'reset-staff-mfa':
             $id = (int) Db::val('SELECT id FROM staff_users WHERE email=?', [strtolower($argv[2] ?? '')]) ?: $fail('No such staff email.');

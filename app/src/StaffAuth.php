@@ -22,11 +22,14 @@ final class StaffAuth
         return self::$user = $row;
     }
 
-    /** Fully signed in: password ok, password rotated, MFA passed. */
+    /** Two-step sign-in for staff: off unless ADMIN_2FA=yes in .env (then password + authenticator code). */
+    public static function mfaRequired(): bool { return Env::bool('ADMIN_2FA', false); }
+
+    /** Fully signed in: password ok, password rotated, MFA passed (when two-step sign-in is on). */
     public static function ready(): ?array
     {
         $u = self::user();
-        return $u && !$u['must_rotate'] && $u['mfa_enabled'] && $u['mfa_passed'] ? $u : null;
+        return $u && !$u['must_rotate'] && (!self::mfaRequired() || ($u['mfa_enabled'] && $u['mfa_passed'])) ? $u : null;
     }
 
     public static function setUserForTest(?array $u): void { self::$user = $u; self::$loaded = true; }
