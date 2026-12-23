@@ -1,8 +1,0 @@
-PASS  mail down: task is kept and tried again later, other tasks still run (RuntimeException: mail() failed)
-PASS  mail back: sent exactly once
-PASS  killed worker: task is picked up after its lock ends
-PASS  cron gap: every task catches up once
-PASS  storage full: upload refused with a reason, no half-written files
-PASS  expired export: file and link are gone, formula was made harmless
-
-All drills passed.

@@ -1,2 +1,11 @@
-.env
-*.log
+/.env
+/storage/*/*
+!/storage/*/.gitkeep
+/storage/cron.lock
+/tools/node_modules/
+/public/assets/img/uploads/
+/public/assets/img/opt/uploads/
+/tests/out/
+/.preview-dist/
+
+/public/assets/css/all-*.css
