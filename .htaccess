@@ -1,27 +1,46 @@
-# Eniyan Tex Mart: Hostinger entry point.
-# Used when this WHOLE folder is placed in public_html (for example by hPanel → Git deploy).
-# Every request is sent into public/, so app/, storage/, database/, tools/, tests/, docs/ and .env
-# can never be opened in a browser.
+# Eniyan Tex Mart (Hostinger public_html): every request goes to index.php except real static files.
+# app/, storage/ and database/ sit next to this file and are never served.
 Options -Indexes -MultiViews
 DirectoryIndex index.php
-
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # http → https (Hostinger sets HTTPS or X-Forwarded-Proto once SSL is on)
+  # force https in production (Hostinger terminates TLS at the edge and sets HTTPS / X-Forwarded-Proto)
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-  # everything else is served from public/ (public/.htaccess takes over from there)
-  RewriteRule ^(.*)$ public/$1 [L]
+  # hidden files (.env, .git …) are never served
+  RewriteRule (^|/)\. - [F,L]
+  # private folders next to the front controller
+  RewriteRule ^(app|storage|database)(/|$) - [F,L]
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^assets/ - [L]
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^(favicon\.ico|site\.webmanifest)$ - [L]
+  RewriteRule ^ index.php [L,QSA]
 </IfModule>
-
-# Without mod_rewrite nothing here may be served.
+<FilesMatch "\.(env|ini|log|sql|md|json|lock|sh|bak|etmbak)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^site\.webmanifest$">
+  Require all granted
+</FilesMatch>
+# Without mod_rewrite the private folders could be reached, so refuse everything.
 <IfModule !mod_rewrite.c>
   Require all denied
 </IfModule>
-
-# Hidden and private files are never served, even by mistake.
-<FilesMatch "(^\.|\.(env|ini|log|sql|md|lock|sh|bak|etmbak)$)">
-  Require all denied
-</FilesMatch>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml text/xml application/xml text/plain
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|woff2|avif|webp|jpg|jpeg|png|svg|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header set X-Content-Type-Options "nosniff"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_mime.c>
+  AddType image/avif .avif
+  AddType image/webp .webp
+  AddType font/woff2 .woff2
+  AddType application/manifest+json .webmanifest
+</IfModule>

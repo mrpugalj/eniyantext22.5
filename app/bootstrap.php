@@ -11,8 +11,9 @@ spl_autoload_register(function (string $c) {
 });
 
 App\Env::load(getenv('APP_ENV_FILE') ?: BASE_ROOT . '/.env');
-// the web root: platform/public locally, public_html on Hostinger (set PUBLIC_DIR in .env when it is elsewhere)
-define('PUBLIC_ROOT', rtrim(App\Env::get('PUBLIC_DIR') ?: (is_dir(BASE_ROOT . '/public') ? BASE_ROOT . '/public' : BASE_ROOT . '/public_html'), '/'));
+// the web root: the project folder itself when index.php sits beside app/ (Hostinger public_html),
+// otherwise public/ or public_html/ next to app/ (set PUBLIC_DIR in .env when it is elsewhere)
+define('PUBLIC_ROOT', rtrim(App\Env::get('PUBLIC_DIR') ?: (is_file(BASE_ROOT . '/index.php') ? BASE_ROOT : (is_dir(BASE_ROOT . '/public') ? BASE_ROOT . '/public' : BASE_ROOT . '/public_html')), '/'));
 date_default_timezone_set('UTC');
 mb_internal_encoding('UTF-8');
 error_reporting(E_ALL);

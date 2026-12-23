@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-/* Front controller. Normally the whole project sits in public_html and the top-level .htaccess routes here;
-   app/ is found next to this public/ folder (set APP_DIR if it lives elsewhere). */
-$appDir = getenv('APP_DIR') ?: dirname(__DIR__) . '/app';
+/* Front controller. On Hostinger this file sits directly in public_html with app/ beside it
+   (older layout: app/ one level up). Set APP_DIR if it lives elsewhere. */
+$appDir = getenv('APP_DIR') ?: (is_dir(__DIR__ . '/app') ? __DIR__ . '/app' : dirname(__DIR__) . '/app');
 require $appDir . '/bootstrap.php';
 
 use App\{Alerts, Audit, HttpException, Request, Response, Router, Storefront};
