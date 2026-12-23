@@ -37,8 +37,10 @@ final class Grid
         foreach ($cols as $k => $c) if (($c['l'] ?? '') !== '') $pick .= '<label><input type="checkbox" value="' . Ui::e($k) . '"' . (in_array($k, $show, true) ? ' checked' : '') . '> ' . Ui::e($c['l']) . '</label>';
         $pick .= '<button class="btn sm">Show columns</button></form></details>';
 
-        $h = ($o['filters'] ?? '') . '<div class="gridbar"><span><b>' . number_format($n) . '</b> ' . ($n === 1 ? 'row' : 'rows') . ' · ' . Ui::ist(gmdate('Y-m-d H:i:s'), 'H:i') . '</span>' . ($cur !== '' ? '<a href="' . Ui::e($o['path'] . (isset($o['reset']) ? '?' . $o['reset'] : '')) . '">Clear filters</a>' : '') . '<span class="views">' . $views . '</span>' . $pick . '</div>' . ($o['bulk'] ?? '');
+        $h = ($o['filters'] ?? '') . '<div class="gridbar"><span><b>' . number_format($n) . '</b> ' . ($n === 1 ? 'row' : 'rows') . ' · ' . Ui::ist(gmdate('Y-m-d H:i:s'), 'H:i') . '</span>' . ($cur !== '' ? '<a href="' . Ui::e($o['path'] . (isset($o['reset']) ? '?' . $o['reset'] : '')) . '">Clear filters</a>' : '') . '<span class="views">' . $views . '</span>' . (isset($o['card']) ? '<span class="viewswitch"><a href="' . Ui::e($url(['view' => null, 'page' => null])) . '"' . ($r->q('view') !== 'table' ? ' aria-current="true"' : '') . '>Cards</a><a href="' . Ui::e($url(['view' => 'table', 'page' => null])) . '"' . ($r->q('view') === 'table' ? ' aria-current="true"' : '') . '>Table</a></span>' : '') . (isset($o['card']) && $r->q('view') !== 'table' ? '' : $pick) . '</div>' . ($o['bulk'] ?? '');
         if (!$rows) return $h . '<p class="empty big">' . Ui::e($o['empty'] ?? 'Nothing matches.') . '</p>';
+        // card view (photo cards) for screens that offer one; ?view=table shows the table
+        if (isset($o['card']) && $r->q('view') !== 'table') return $h . '<div class="pcards">' . implode('', array_map($o['card'], $rows)) . '</div>' . Ui::pager($n, $page, $per, $o['path'] . ($q ? '?' . http_build_query(array_diff_key($q, ['page' => 1])) : ''));
         $h .= '<div class="tbl"><table class="grid"><thead><tr>';
         foreach ($show as $k) {
             $c = $cols[$k]; $num = !empty($c['n']) ? ' class="n"' : '';

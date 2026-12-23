@@ -57,6 +57,20 @@ function admin_variant_save(array $v, array $f): void
     if ($d = Audit::diff($v, $set + ['price_paise' => $price])) Audit::log('variant.update', 'product', $v['code'], ['sku' => $sku] + $d);
 }
 
+/** One product as a photo card (products list and the dashboard slider). */
+function admin_product_card(array $p, bool $pick = true): string
+{
+    $state = Catalog::state($p); $go = '/admin/products/' . $p['id']; $avail = $p['avail'] ?? null; $miss = $p['miss']['sell'] ?? [];
+    $price = ($p['price'] ?? null) === null ? '<span class="warnc">Add price</span>' : Ui::m((int) $p['price']) . (($p['price_to'] ?? 0) > $p['price'] ? '+' : '');
+    $stock = $avail === null ? '' : ((int) $avail > 0 ? '<span class="instock">' . (int) $avail . ' in stock</span>' : '<span class="nostock">Out of stock</span>');
+    return '<article class="pcard-a">' . ($pick ? '<input class="pick" type="checkbox" name="ids[]" value="' . $p['id'] . '" form="bulk" aria-label="Tick ' . Ui::e($p['code']) . '">' : '')
+        . '<a class="pimg" href="' . $go . '">' . (!empty($p['pic']) ? View::pic($p['pic'], '', '220px') : '<span class="nopic">' . Ui::icon('image') . 'No photo yet</span>') . '<span class="pstate">' . Ui::pill($state) . '</span></a>'
+        . '<div class="pbody"><small class="pcode">' . Ui::e($p['code']) . (isset($p['cat']) ? ' · ' . Ui::e($p['cat']) : '') . '</small><a class="pname" href="' . $go . '">' . Ui::e($p['name']) . '</a>'
+        . '<div class="pmeta"><b>' . $price . '</b>' . $stock . '</div>'
+        . ($miss ? '<small class="ptodo" title="' . Ui::e(implode(', ', $miss)) . '">' . count($miss) . ' thing' . (count($miss) === 1 ? '' : 's') . ' to finish</small>' : '<small class="pready">✓ Ready to sell online</small>')
+        . '<div class="pacts"><a class="btn sm" href="' . $go . '">Edit</a>' . ($p['status'] === 'published' ? '<a class="btn sm ghost" href="/product/' . Ui::e($p['slug']) . '" target="_blank" rel="noopener">View</a>' : '<a class="btn sm ghost" href="' . $go . '/preview" target="_blank" rel="noopener">Preview</a>') . '</div></div></article>';
+}
+
 /* ------------------------------ list and bulk changes ------------------------------ */
 const ADMIN_PRODUCT_TABS = ['' => 'All', 'published' => 'Sold online', 'enquiry' => 'Enquiry only', 'draft' => 'Drafts', 'scheduled' => 'Scheduled', 'archived' => 'Archived'];
 const ADMIN_PRODUCT_BULK = ['publish' => ['Publish', 'products.publish'], 'draft' => ['Back to draft', 'products.publish'], 'archive' => ['Archive', 'products.publish'], 'sell' => ['Sell online', 'products.publish'], 'enquiry' => ['Enquiry only', 'products.publish'], 'free_on' => ['Free delivery on', 'products.edit'], 'free_off' => ['Free delivery off', 'products.edit'], 'cod_on' => ['Cash on delivery on', 'products.edit'], 'cod_off' => ['Cash on delivery off', 'products.edit'], 'new_on' => ['Mark as new arrival', 'products.edit'], 'new_off' => ['Remove new arrival mark', 'products.edit']];
@@ -77,6 +91,7 @@ $router->get('/admin/products', function (Request $r) {
             $pic = []; foreach (Db::all("SELECT product_id, file FROM product_media WHERE product_id IN ($in) ORDER BY sort, id") as $x) $pic[$x['product_id']] ??= $x['file'];
             foreach ($rows as &$p) { $p['miss'] = Catalog::missing($p, $v[$p['id']] ?? [], $m[$p['id']] ?? 0); $p['pic'] = $pic[$p['id']] ?? null; } return $rows;
         },
+        'card' => fn ($p) => admin_product_card($p),
         'filters' => Grid::filters($r, '/admin/products', ['q' => ['Code, name, SKU or barcode', 'search'], 'cat' => ['Category', $cats], 'sold' => ['Sales', ['' => 'Any', '1' => 'Has sold', '0' => 'Never sold']]], ['state' => $st]),
         'bulk' => $bulk ? '<form id="bulk" method="post" action="/admin/products/bulk" class="row wrap bulkbar">' . Ui::csrf() . '<label class="f"><span>With the ticked products</span><select name="action">' . $bulk . '</select></label><button class="btn sm">Check first…</button></form>' : '',
         'cols' => ['pick' => ['l' => '', 'th' => '<input type="checkbox" data-all="ids[]" aria-label="Tick all products on this page">', 'h' => fn ($p) => '<input type="checkbox" name="ids[]" value="' . $p['id'] . '" form="bulk" aria-label="Tick ' . Ui::e($p['code']) . '">'],
@@ -152,11 +167,85 @@ $router->post('/admin/products/new', function (Request $r) {
 });
 
 /* ------------------------------ product page ------------------------------ */
+
+/** The everyday card at the top of a product: photos, then price, stock, weight and cash on delivery in one form, with what the customer pays. */
+function admin_product_quick(array $p, array $vars, array $media, array $u, array $use, bool $full): string
+{
+    $id = (int) $p['id']; $go = "/admin/products/$id"; $edit = Perm::can($u, 'products.edit'); $one = count($vars) === 1 ? $vars[0] : null;
+    $rs = fn ($v) => Ui::rupees($v === null ? null : (int) $v);
+    // photos as cards, the first one is the main photo
+    $cards = '';
+    foreach ($media as $i => $x) $cards .= '<figure class="qpic">' . View::pic($x['file'], $x['alt'], '160px') . ($i === 0 ? '<span class="badge">Main photo</span>' : '')
+        . ($edit ? '<form method="post" action="/admin/media/' . $x['id'] . '" class="qpic-x">' . Ui::csrf() . '<input type="hidden" name="alt" value="' . Ui::e($x['alt']) . '"><input type="hidden" name="sort" value="' . (int) $x['sort'] . '"><button class="iconx" name="do" value="delete" data-confirm="Remove this photo from the product?" title="Remove photo" aria-label="Remove photo">×</button></form>' : '') . '</figure>';
+    if ($edit && !$full) $cards .= '<form method="post" enctype="multipart/form-data" action="' . $go . '/media" class="qpic drop">' . Ui::csrf() . '<input type="hidden" name="alt" value="' . Ui::e($p['name']) . '">'
+        . '<label class="dropzone">' . Ui::icon('image') . '<b>Add photos</b><small>Tap to choose · JPG, PNG, WebP</small><input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required data-autosubmit></label></form>';
+    $photos = '<div class="qphotos">' . ($cards ?: '<p class="empty">No photos yet.</p>') . '</div>' . ($full ? '<p class="hint">Photo limit reached. Remove one to add another.</p>' : '');
+
+    // price, stock, weight, COD
+    $codFee = App\Settings::int('cod_fee_paise'); $codOn = App\Settings::bool('cod_enabled'); $canFee = Perm::can($u, 'shipping.rules'); $canStock = Perm::can($u, 'inventory.adjust');
+    $dis = $edit ? '' : ' disabled'; $f = '';
+    if ($one) {
+        $f .= '<div class="qgrid">' . Ui::input('price', 'Selling price ₹', $rs($one['price_paise']), 'text', 'inputmode="decimal" placeholder="e.g. 2499" data-pay="price"' . $dis)
+            . Ui::input('mrp', 'MRP ₹ (optional)', $rs($one['mrp_paise']), 'text', 'inputmode="decimal" placeholder="e.g. 2999"' . $dis)
+            . Ui::input('stock', 'Pieces in stock', (string) (int) $one['on_hand'], 'number', 'min="0" max="99999"' . ($canStock ? '' : ' disabled'))
+            . Ui::input('weight_g', 'Weight of one piece (grams)', $p['weight_g'], 'number', 'min="1" max="50000" placeholder="e.g. 650"' . $dis) . '</div>';
+    } else {
+        $f .= '<p class="note ok">This product has ' . count($vars) . ' sizes or colours. Set each price and stock in <a href="#sizes">Sizes, colours, prices and stock</a> below.</p>'
+            . '<div class="qgrid">' . Ui::input('weight_g', 'Weight of one piece (grams)', $p['weight_g'], 'number', 'min="1" max="50000" placeholder="e.g. 650"' . $dis) . '</div>';
+    }
+    $f .= '<div class="qchecks">' . Ui::input('cod_allowed', 'Cash on delivery allowed', $p['cod_allowed'], 'checkbox', 'data-pay="cod"' . $dis) . Ui::input('free_shipping', 'Free delivery for this product', $p['free_shipping'], 'checkbox', 'data-pay="free"' . $dis) . '</div>';
+    if ($canFee) $f .= '<fieldset class="shopwide"><legend>Cash on delivery for the whole shop</legend><input type="hidden" name="cod_shop" value="0">' . Ui::input('cod_shop', 'Offer cash on delivery in the shop', $codOn, 'checkbox', 'data-pay="codon"') . Ui::input('cod_fee', 'COD charge ₹ (added to the order when the customer picks cash on delivery)', $rs($codFee), 'text', 'inputmode="decimal" data-pay="fee"') . '</fieldset>';
+    $price = $one && $one['price_paise'] !== null ? (int) $one['price_paise'] : 0;
+    $pay = '<div class="paybox" data-paybox data-fee="' . $codFee . '" data-codon="' . ($codOn ? 1 : 0) . '"><h3>What the customer pays</h3><dl>'
+        . '<dt>Product price</dt><dd data-out="price">' . ($price ? Ui::m($price) : '—') . '</dd>'
+        . '<dt>Delivery</dt><dd data-out="ship">' . ($p['free_shipping'] ? 'Free' : 'By PIN code &amp; weight') . '</dd>'
+        . '<dt>COD charge <small>(only if they pay cash on delivery)</small></dt><dd data-out="fee">' . ($codOn && $p['cod_allowed'] ? '+ ' . Ui::m($codFee) : 'Not offered') . '</dd>'
+        . '<dt class="tot">Total with cash on delivery</dt><dd class="tot" data-out="total">' . ($price ? Ui::m($price + ($codOn && $p['cod_allowed'] ? $codFee : 0)) : '—') . '</dd></dl>'
+        . '<p class="hint" data-out="note">' . ($codOn ? '' : 'Cash on delivery is switched off for the whole shop. ') . 'The delivery charge is added at checkout from <a href="/admin/shipping/rules">Delivery charges</a>.</p></div>';
+    $form = '<form method="post" action="' . $go . '/quick" class="qform guard">' . Ui::csrf() . $f . ($edit ? '<div class="row"><button class="btn">Save price, stock &amp; delivery</button></div>' : '') . '</form>';
+    return '<section class="panel quick"><div class="quick-photos"><h2>Photos</h2>' . $photos . '</div><div class="quick-main"><h2>Price, stock &amp; delivery</h2><div class="quick-cols">' . $form . $pay . '</div></div></section>';
+}
+
+$router->post('/admin/products/{id}/quick', function (Request $r, array $a) {
+    $u = Ui::act($r, 'products.edit'); $p = admin_product((int) $a['id']); $id = (int) $p['id']; $go = "/admin/products/$id"; $done = [];
+    $w = trim($r->p('weight_g')); if ($w !== '' && (!preg_match('/^\d{1,5}$/', $w) || (int) $w < 1 || (int) $w > 50000)) return Ui::back($go, 'Weight: a whole number of grams between 1 and 50000.', 'bad');
+    $set = ['weight_g' => $w === '' ? null : (int) $w, 'cod_allowed' => $r->p('cod_allowed') ? 1 : 0, 'free_shipping' => $r->p('free_shipping') ? 1 : 0];
+    $vars = Db::all('SELECT v.*, p.code, i.on_hand FROM variants v JOIN products p ON p.id=v.product_id LEFT JOIN inventory i ON i.variant_id=v.id WHERE v.product_id=?', [$id]);
+    try {
+        Db::tx(function () use ($id, $set, $vars, $r) {
+            Db::update('products', $set, 'id=?', [$id]);
+            if (count($vars) === 1 && isset($r->post['price'])) admin_variant_save($vars[0], ['price' => $r->p('price'), 'mrp' => $r->p('mrp')]);
+        });
+    } catch (DomainException $e) { return Ui::back($go, $e->getMessage() . ' Nothing was saved.', 'bad'); }
+    if ($d = Audit::diff($p, $set)) Audit::log('product.update', 'product', $p['code'], $d);
+    // stock: the number typed is the count on the shelf
+    if (count($vars) === 1 && isset($r->post['stock']) && Perm::can($u, 'inventory.adjust')) {
+        $n = trim($r->p('stock'));
+        if (!preg_match('/^\d{1,5}$/', $n)) return Ui::back($go, 'Price and delivery saved. Stock: enter a whole number of pieces.', 'bad');
+        if ((int) $n !== (int) $vars[0]['on_hand']) {
+            try { Inventory::count((int) $vars[0]['id'], (int) $n, 'Set on the product page', (int) $u['id']); Audit::log('inventory.count', 'variant', (int) $vars[0]['id'], ['qty' => (int) $n], 'Set on the product page'); $done[] = "stock set to $n"; }
+            catch (InvalidArgumentException $e) { return Ui::back($go, 'Price and delivery saved. Stock not changed: ' . $e->getMessage(), 'bad'); }
+        }
+    }
+    // cash on delivery for the whole shop: on/off and the charge
+    if (isset($r->post['cod_fee']) && Perm::can($u, 'shipping.rules')) {
+        $want = []; if (Ui::rupees(App\Settings::int('cod_fee_paise')) !== trim($r->p('cod_fee'))) $want['cod_fee_paise'] = $r->p('cod_fee');
+        $on = $r->p('cod_shop') === '1'; if ($on !== App\Settings::bool('cod_enabled')) $want['cod_enabled'] = $on ? '1' : '0';
+        if ($want) {
+            try { admin_save_settings($want, ['cod_enabled' => ['Offer cash on delivery', 'check'], 'cod_fee_paise' => ['COD charge', 'money']], (int) $u['id'], 'shipping'); if (isset($want['cod_enabled'])) $done[] = 'cash on delivery ' . ($on ? 'switched on' : 'switched off') . ' for the shop'; if (isset($want['cod_fee_paise'])) $done[] = 'COD charge set to ' . Ui::m(App\Settings::int('cod_fee_paise')) . ' for every order paid by cash on delivery'; }
+            catch (DomainException $e) { return Ui::back($go, 'Product saved. Cash on delivery: ' . $e->getMessage(), 'bad'); }
+        }
+    }
+    admin_touch_product($id);
+    $note = ''; if ($p['status'] === 'published' && $p['listing_verified'] && ($m = Catalog::missing(admin_product($id))['sell'])) $note = ' It can no longer be bought online until you add: ' . implode(', ', $m) . '.';
+    return Ui::back($go, 'Saved' . ($done ? ': ' . implode(', ', $done) : '') . '.' . $note, $note ? 'bad' : 'ok');
+});
+
 $router->get('/admin/products/{id}', function (Request $r, array $a) {
     $u = Ui::staff('products.view'); $p = admin_product((int) $a['id']); $id = (int) $p['id']; $go = "/admin/products/$id"; $edit = Perm::can($u, 'products.edit'); $pub = Perm::can($u, 'products.publish'); $dis = $edit ? '' : ' disabled'; $m = fn ($v) => Ui::m($v === null ? null : (int) $v); $rs = fn ($v) => Ui::rupees($v === null ? null : (int) $v);
     $vars = Db::all('SELECT v.*, i.on_hand, i.reserved, i.incoming, i.low_stock_threshold, i.capacity FROM variants v LEFT JOIN inventory i ON i.variant_id=v.id WHERE v.product_id=? ORDER BY v.sort, v.id', [$id]); $media = Db::all('SELECT * FROM product_media WHERE product_id=? ORDER BY sort, id', [$id]); $use = Media::product($id); $miss = Catalog::missing($p, $vars, count($media)); $state = Catalog::state($p);
     $has = fn (string $t) => '<li' . ($t === '' ? ' class="ok"' : '') . '>'; $need = $miss['sell'];
-    $status = '<section class="panel"><h2>' . Ui::pill($state) . ' ' . ['draft' => 'Not visible to customers', 'scheduled' => 'Goes live ' . Ui::ist($p['publish_at']), 'enquiry' => 'Visible, customers ask on WhatsApp', 'published' => 'Visible and sold online', 'archived' => 'Removed from the shop'][$state] . '</h2>'
+    $status = '<section class="panel statusbox"><h2>' . Ui::pill($state) . ' ' . ['draft' => 'Not visible to customers', 'scheduled' => 'Goes live ' . Ui::ist($p['publish_at']), 'enquiry' => 'Visible, customers ask on WhatsApp', 'published' => 'Visible and sold online', 'archived' => 'Removed from the shop'][$state] . '</h2>'
         . ($need ? '<p><b>Still needed to sell online:</b></p><ul class="ready">' . implode('', array_map(fn ($x) => '<li>' . Ui::e(ucfirst($x)) . '</li>', $need)) . '</ul>' : '<p>✓ Everything needed to sell online is filled in.</p>') . '<div class="row wrap"><a class="btn ghost sm" href="' . $go . '/preview" target="_blank" rel="noopener">Preview</a>' . ($p['status'] === 'published' ? '<a class="btn ghost sm" href="/product/' . Ui::e($p['slug']) . '" target="_blank" rel="noopener">Open in the shop</a>' : '');
     if ($pub) {
         if ($p['status'] !== 'published') $status .= Ui::button("$go/status", 'Publish now', ['to' => 'published']); else $status .= Ui::button("$go/status", 'Back to draft', ['to' => 'draft'], 'ghost');
@@ -180,7 +269,7 @@ $router->get('/admin/products/{id}', function (Request $r, array $a) {
         . '<h2 class="span">Search engines</h2>' . Ui::input('seo_title', 'Page title (empty = automatic)', $p['seo_title'], 'text', 'maxlength="70"' . $dis) . Ui::input('seo_desc', 'Search description', $p['seo_desc'], 'text', 'maxlength="160"' . $dis) . ($edit ? '<div class="span"><button class="btn">Save details</button></div>' : '') . '</form>';
 
     $cell = fn ($v, $k, $val, $t = 'text', $x = '') => '<input form="matrix" type="' . $t . '" name="v[' . $v['id'] . '][' . $k . ']" value="' . Ui::e($val) . '" aria-label="' . Ui::e($v['sku'] . ' ' . str_replace('_', ' ', $k)) . '" ' . $x . $dis . '>';
-    $matrix = '<section class="panel"><h2>Variants, prices and stock</h2>' . ($edit ? '<form id="matrix" method="post" action="' . $go . '/variants/save" class="guard">' . Ui::csrf() . '</form>' : '') . '<div class="vmatrix">' . Ui::table($vars, [
+    $matrix = '<section class="panel" id="sizes"><h2>Sizes, colours, prices and stock</h2>' . ($edit ? '<form id="matrix" method="post" action="' . $go . '/variants/save" class="guard">' . Ui::csrf() . '</form>' : '') . '<div class="vmatrix">' . Ui::table($vars, [
         'SKU' => fn ($v) => Ui::e($v['sku']) . '<br><small class="muted">' . Ui::e($v['barcode'] ?? 'no barcode') . '</small>', $p['option1_name'] => fn ($v) => $cell($v, 'option1', $v['option1']), $p['option2_name'] => fn ($v) => $cell($v, 'option2', $v['option2']), 'Price ₹' => fn ($v) => $cell($v, 'price', $rs($v['price_paise']), 'text', 'inputmode="decimal"'), 'MRP ₹' => fn ($v) => $cell($v, 'mrp', $rs($v['mrp_paise']), 'text', 'inputmode="decimal"'),
         'Weight g' => fn ($v) => $cell($v, 'weight_g', $v['weight_g'], 'number', 'min="1" placeholder="' . (int) $p['weight_g'] . '"'), 'On hand' => 'on_hand', 'Held' => 'reserved', 'Active' => fn ($v) => '<input form="matrix" type="hidden" name="v[' . $v['id'] . '][active]" value="0">' . '<input form="matrix" type="checkbox" name="v[' . $v['id'] . '][active]" value="1" aria-label="' . Ui::e($v['sku']) . ' active"' . ($v['active'] ? ' checked' : '') . $dis . '>',
         '' => fn ($v) => '<a class="btn sm ghost" href="/admin/inventory/' . $v['id'] . '">Stock</a>']) . '</div>' . ($edit ? '<p><button class="btn" form="matrix">Save variants</button></p>' : '');
@@ -202,7 +291,8 @@ $router->get('/admin/products/{id}', function (Request $r, array $a) {
     $sales = '<section class="panel"><h2>Sales, all time</h2><div class="kpis">' . admin_kpi('Ordered', (string) ($s['ordered'] ?? 0)) . admin_kpi('Delivered', (string) ($s['delivered'] ?? 0)) . admin_kpi('Cancelled', (string) ($s['cancelled'] ?? 0)) . admin_kpi('Returned', (string) ($s['returned'] ?? 0)) . admin_kpi('Net pieces', (string) ($s['net'] ?? 0)) . admin_kpi('Different buyers', (string) ($s['buyers'] ?? 0), $rep ? "$rep bought more than once" : '') . admin_kpi('Revenue from delivered items', Ui::m((int) ($s['realized'] ?? 0))) . admin_kpi('Discounts given', Ui::m((int) ($s['discounts'] ?? 0))) . admin_kpi('Last sale', Ui::ist($s['last_sale'] ?? null, 'd M Y')) . admin_kpi('Reviews', $rate['n'] ? $rate['a'] . ' of 5' : 'None', $rate['n'] ? $rate['n'] . ' approved' : '', Perm::can($u, 'reviews.view') ? '/admin/reviews?product=' . $id : '') . '</div>' . ($s && Perm::can($u, 'orders.view') ? '<p><a href="' . $go . '/sales">Orders and buyers of this product</a></p>' : '') . '</section>';
     $hist = '<details class="panel"><summary>Price history</summary>' . Ui::table(Db::all('SELECT h.*, v.sku FROM price_history h JOIN variants v ON v.id=h.variant_id WHERE v.product_id=? ORDER BY h.id DESC LIMIT 40', [$id]), ['SKU' => 'sku', 'Price' => fn ($h) => $m($h['price_paise']), 'From' => fn ($h) => Ui::ist($h['started_at']), 'Until' => fn ($h) => $h['ended_at'] ? Ui::ist($h['ended_at']) : 'now']) . '</details><details class="panel"><summary>Change log</summary>'
         . Ui::table(Db::all("SELECT a.*, s.name FROM audit_log a LEFT JOIN staff_users s ON s.id=a.actor_id WHERE a.target_type='product' AND a.target_id IN (?, ?) ORDER BY a.id DESC LIMIT 40", [$p['code'], (string) $id]), ['When' => fn ($x) => Ui::ist($x['created_at']), 'Who' => fn ($x) => Ui::e($x['name'] ?? 'system'), 'What' => 'action', 'Reason' => 'reason']) . '</details>';
-    return Ui::page('products', $p['code'] . ' · ' . $p['name'], '<div class="grid2">' . $status . $sales . '</div>' . $matrix . $photos . $form . $hist . Ui::notes('product', $id, $edit), $u);
+    $quick = admin_product_quick($p, $vars, $media, $u, $use, $full);
+    return Ui::page('products', $p['code'] . ' · ' . $p['name'], $quick . $status . $form . $matrix . '<details class="panel"><summary>Photo details (descriptions and order)</summary>' . $photos . '</details>' . '<details class="panel"><summary>Sales of this product</summary>' . $sales . '</details>' . $hist . Ui::notes('product', $id, $edit), $u);
 });
 
 $router->get('/admin/products/{id}/sales', function (Request $r, array $a) {

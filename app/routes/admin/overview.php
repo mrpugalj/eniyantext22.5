@@ -45,7 +45,12 @@ $router->get('/admin/', function (Request $r) {
         ['leads.manage', '/admin/support', 'chat', 'Messages', 'Customer enquiries', ''],
         ['settings.edit', '/admin/settings?tab=store', 'store', 'Store settings', 'Shop name, GST, payment, COD', ''],
     ] as [$p, $h, $ic, $t, $d, $cls]) if (Perm::can($u, $p)) $tiles .= '<a class="tile ' . $cls . '" href="' . $h . '">' . Ui::icon($ic) . '<b>' . Ui::e($t) . '</b><small>' . Ui::e($d) . '</small></a>';
-    $body = ($tiles ? '<section class="tiles" aria-label="Shortcuts">' . $tiles . '</section>' : '')
+    $slide = '';
+    if (Perm::can($u, 'products.view') && ($rows = Db::all("SELECT p.*, c.name cat, (SELECT m.file FROM product_media m WHERE m.product_id=p.id ORDER BY m.sort, m.id LIMIT 1) pic, (SELECT MIN(IF(v.active=1,v.price_paise,NULL)) FROM variants v WHERE v.product_id=p.id) price, (SELECT SUM(i.on_hand-i.reserved) FROM variants v JOIN inventory i ON i.variant_id=v.id WHERE v.product_id=p.id) avail FROM products p JOIN categories c ON c.id=p.category_id WHERE p.status<>'archived' ORDER BY p.id DESC LIMIT 12"))) {
+        foreach ($rows as $x) $slide .= admin_product_card($x + ['price_to' => null, 'miss' => App\Catalog::missing($x)], false);
+        $slide = '<section class="slider"><div class="slider-head"><h2>Latest products</h2><span><button type="button" class="iconb" data-slide="-1" aria-label="Previous">‹</button><button type="button" class="iconb" data-slide="1" aria-label="Next">›</button><a href="/admin/products">See all →</a></span></div><div class="slider-track">' . $slide . '</div></section>';
+    }
+    $body = ($tiles ? '<section class="tiles" aria-label="Shortcuts">' . $tiles . '</section>' : '') . $slide
         . '<h2>Needs your attention</h2>' . ($q ? '<div class="queues">' . $q . '</div>' : '<p class="empty big">All caught up. Nothing is waiting for you.</p>');
 
     if (Perm::can($u, 'reports.view')) {
