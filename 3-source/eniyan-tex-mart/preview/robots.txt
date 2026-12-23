@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://premium-wine.vercel.app/sitemap.xml

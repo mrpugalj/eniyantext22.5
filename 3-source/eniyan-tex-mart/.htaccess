@@ -1,0 +1,27 @@
+# Eniyan Tex Mart: Hostinger entry point.
+# Used when this WHOLE folder is placed in public_html (for example by hPanel → Git deploy).
+# Every request is sent into public/, so app/, storage/, database/, tools/, tests/, docs/ and .env
+# can never be opened in a browser.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # http → https (Hostinger sets HTTPS or X-Forwarded-Proto once SSL is on)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # everything else is served from public/ (public/.htaccess takes over from there)
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Without mod_rewrite nothing here may be served.
+<IfModule !mod_rewrite.c>
+  Require all denied
+</IfModule>
+
+# Hidden and private files are never served, even by mistake.
+<FilesMatch "(^\.|\.(env|ini|log|sql|md|lock|sh|bak|etmbak)$)">
+  Require all denied
+</FilesMatch>

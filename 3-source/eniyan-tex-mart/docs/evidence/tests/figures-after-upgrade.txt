@@ -1,0 +1,16 @@
+products              36  68722270742
+variants              36  85361556860
+inventory             1  0  1
+inventory_movements   4  1
+orders                1  159800  149900  3441314768
+order_items           1  149900  7138
+invoices              1  1662834958
+credit_notes          1  149900
+payments              1  159800
+refunds               1  149900
+shipments             2  4361993730
+customers             1  3147037763
+enquiries             0
+content_blocks        8
+policies              5
+staff_users           2

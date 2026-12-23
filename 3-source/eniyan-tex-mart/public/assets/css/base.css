@@ -1,0 +1,44 @@
+/* =====================================================================
+   BASE — reset, typography, layout primitives
+   ===================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-base);line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.lock{overflow:hidden}
+a{color:inherit;text-decoration:none}
+img,svg,video{max-width:100%;display:block}
+img{height:auto}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+::selection{background:#cdebd9}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.02em;line-height:1.12}
+p{margin:0 0 1em}
+ul{margin:0;padding:0;list-style:none}
+[hidden]{display:none!important}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:200;background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r-sm);font-weight:700;transition:top var(--dur-2) var(--ease-out)}
+.skip:focus{top:12px}
+
+.wrap{max-width:var(--wrap);margin:0 auto;padding-inline:var(--pad)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--muted)}
+.ta{font-family:var(--tamil)}
+section{padding-block:var(--sec)}
+section.tight{padding-block:calc(var(--sec) * .6)}
+section.flush-top{padding-top:0}
+.sec-alt{background:var(--surface);border-block:1px solid var(--line)}
+.grad-text,em.g{font-style:normal;background:var(--grad-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stack{display:grid;gap:var(--gap)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+
+/* Prose (privacy / long text) */
+.prose{max-width:780px}
+.prose h2{font-size:clamp(22px,2.4vw,28px);font-weight:800;margin:34px 0 10px}
+.prose p,.prose li{color:var(--muted)}
+.prose ul{list-style:disc;padding-left:20px}
+.prose li{margin-bottom:6px}
+.prose a{color:var(--brand);font-weight:600}
+
+/* responsive photos: <picture> wrapper must not change layout */
+picture{display:contents}

@@ -1,0 +1,86 @@
+== unit ==
+PASS  money: rupees → paise and Indian grouping
+PASS  money: allocation is exact and proportional
+PASS  tax: inclusive GST, threshold rate, CGST/SGST vs IGST
+PASS  pricing: goods, delivery and totals are exact
+PASS  pricing: coupon percent, cap, min spend, expiry, stacking
+PASS  pricing: discount moves a line under the GST threshold
+PASS  pricing: COD rules
+PASS  pricing: “was” price must be real (28 of 90 days)
+PASS  permissions: support cannot refund, finance can, unknown denied
+PASS  orders: only listed transitions, by the right actor
+PASS  TOTP: RFC 6238 test vector and window
+PASS  CSV: formula cells are neutralised, round trip
+PASS  redaction: secrets and personal data removed before storage
+PASS  markup: policy text cannot inject HTML or scripts
+PASS  outbound calls: only provider hosts over https
+PASS  provider contract: Razorpay checkout + webhook signatures (documented HMAC-SHA256)
+PASS  provider contract: Shiprocket status names map to our states
+== database ==
+reset ok
+PASS  constraints: reserved can never exceed on hand (DB CHECK)
+PASS  constraints: refunds must be positive and never exceed the order total
+PASS  inventory: movements are append-only
+PASS  inventory: count cannot go below reserved; adjust needs a reason
+PASS  race: two checkouts for the last piece at the same instant → exactly one gets it
+PASS  invoice and order numbers: gap-free sequence under repeated calls
+PASS  payments: capture is idempotent (browser return + webhook + replay → one payment, one sale)
+PASS  payments: amount mismatch is never marked paid, goes to the mismatch queue
+PASS  refunds: limited to what was paid; same request key is not refunded twice
+PASS  holds: unpaid orders expire and release stock
+== delivery price arithmetic ==
+PASS  fixture: two 350 g sarees + one 200 g item + 100 g box = 1,000 g; 30×20×10 cm = 1.2 kg volumetric; 0.5 kg slab → 1.5 kg
+PASS  fixture: ₹120 full freight, ₹75 for the chargeable part → customer ₹75, shop ₹45; all free → ₹0 and ₹120
+PASS  threshold: exactly reached counts, one paisa below does not, disabled never triggers
+PASS  packing: splits by capacity, every piece exactly once; impossible items ask for a manual quote
+PASS  PIN and state must agree
+PASS  barcode: Code 128 B checksum and structure
+PASS  modes: live without approval, unknown words and simulators on a public address are all OFF
+PASS  provider: a missing Razorpay secret can never validate a signature
+== delivery quotes in the shop ==
+PASS  mixed bag: free item + paid item → customer pays ₹75, shop pays ₹45, courier books the full 1,000 g parcel
+PASS  all items free → ₹0 for the customer, ₹120 for the shop, full weight still booked
+PASS  free-delivery limit: exact value free, one paisa less charged, coupon dropping below charges again
+PASS  invalid PIN, wrong state, unserved PIN, blocked PIN and remote PIN each say why
+PASS  courier outage: no promise of delivery, no order; flat tariff only after the merchant allows it
+PASS  shipping off: honest message, no simulator, no booking, no tracking number; staff enter the courier by hand
+PASS  accepted quote: expired, changed bag, changed address or changed weight all need a new yes; the price never rises silently
+PASS  after the sale: editing the catalogue changes neither the amounts nor the weight that is booked
+PASS  totals agree to the paisa: summary = gateway = order = invoice
+== cash on delivery, split parcels ==
+PASS  COD: item flag, PIN rule, courier and order limit are all checked
+PASS  COD money: fee charged once, courier cost kept apart, Shiprocket is told to collect exactly the order total
+PASS  Shiprocket rates: prices exact, COD part separated, no price = not offered, no courier ≠ outage
+PASS  split parcels: items, declared value and COD amount are each allocated exactly once
+PASS  COD check → booking; partial delivery → inspection → stock, credit note and COD amounts follow
+PASS  COD remittance: matches once, a wrong amount is disputed, importing the file again changes nothing
+PASS  COD refused on the phone: cancelled, stock back once, invoice reversed, nothing left to collect
+== uncertain providers ==
+PASS  payments OFF: a webhook signed with the simulator’s public secret is refused
+PASS  a genuine payment for another order cannot be used here; “authorized” alone is not paid
+PASS  gateway silent after paying: “being confirmed”, then the background check finds the capture; failure then retry works
+PASS  hold ran out but the money arrived (webhook lost): the order is paid, not expired
+PASS  late payment and the stock is gone: kept on hold, no booking, continues when stock arrives
+PASS  courier accepted the booking, then timed out: the retry finds it, never books twice
+PASS  refund timed out after the gateway accepted it: stays pending, blocks its amount, ends as ONE refund
+PASS  refund refused by the gateway: marked failed, amount free again, retry with the same request works
+PASS  courier webhook: wrong token refused; late “in transit” after “delivered” is ignored; unknown words never move a parcel
+== cancel, return, exchange, review ==
+PASS  cancelling some pieces: exact value, stock back, parcel lighter, courier value lower
+PASS  paid order cancelled before dispatch: courier told, stock back exactly once
+PASS  return by quantity: two half returns add up to the line value; refund total can never exceed what was paid
+PASS  exchange: a ₹0 replacement order, stock moved, booked at real weight, no second invoice
+PASS  COD repayment: needs a reference, limited to money collected, audited, credit note issued
+PASS  reviews: only delivered items, once per line, hidden until approved, average from approved ones only
+== offers, variants, consent, accounts ==
+PASS  promotion: starts and ends by the clock, one reduction per piece, coupon blocked unless allowed, usage counted
+PASS  variants: price, stock, photo and weight follow the chosen one; empty fields come from the product
+PASS  server gate: unconfirmed tax, missing weight, unverified or draft products can never enter a bag
+PASS  consent: double opt-in, withdrawal removes queued mails, order mails unaffected
+PASS  accounts: using someone’s email does not open their guest orders; confirming the mailbox does; reset ends other sessions
+PASS  packing scan: wrong piece refused, every piece needed, heavier parcel goes to the exception queue
+PASS  stock ledger: movements always add up to the shelf, nothing negative, no double steps
+PASS  audit: entries carry action, target, redacted change and request id
+PASS  backup → restore drill: encrypted dump restores identical data
+
+75/75 tests passed.

@@ -1,0 +1,14 @@
+ENIYAN TEX MART - complete package
+
+1-hostinger-upload  Website files. Put the CONTENTS of this folder in domains/your-domain.com/
+                    (one level above public_html). Includes the hidden file .env.example.
+2-database          fresh-install = new, empty database only.
+                    upgrade = a shop that is already running (after a backup).
+                    DEPLOY.md = step-by-step installation.
+3-source            Full project with tests and all documents (docs folder). Do not upload.
+4-evidence          Test results, speed measurements, screenshots. Do not upload.
+
+DO NOT upload this whole ZIP to the public website folder.
+Never import schema.sql or seed.sql into a running shop.
+Online payments and courier booking are switched off. Before turning them on:
+3-source/eniyan-tex-mart/docs/LAUNCH.md and ISSUES.md
