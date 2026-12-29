@@ -107,7 +107,7 @@ final class Shiprocket implements Courier
     {
         $j = $this->call('GET', '/courier/track/awb/' . rawurlencode($awb));
         $t = $j['tracking_data'] ?? [];
-        $events = array_map(fn ($a) => ['status' => Shipping::mapStatus((string) ($a['sr-status-label'] ?? $a['activity'] ?? '')), 'location' => (string) ($a['location'] ?? ''), 'note' => (string) ($a['activity'] ?? ''), 'at' => \App\Webhooks::time((string) $a['date'])], $t['shipment_track_activities'] ?? []);
+        $events = array_map(fn ($a) => ['status' => Shipping::mapStatus((string) ($a['sr-status-label'] ?? $a['activity'] ?? '')), 'location' => (string) ($a['location'] ?? ''), 'note' => (string) ($a['activity'] ?? ''), 'at' => \App\Webhooks::time((string) ($a['date'] ?? ''))], $t['shipment_track_activities'] ?? []);
         return ['status' => Shipping::mapStatus((string) ($t['shipment_track'][0]['current_status'] ?? '')), 'events' => $events];
     }
 
