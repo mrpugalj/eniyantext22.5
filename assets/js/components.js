@@ -389,11 +389,11 @@ const NAV0 = [["home","Home","index.html"],["shop","Shop","products.html"],["new
 const STATIC = Array.isArray(window.ETM_STATIC); /* the design preview has no server pages */
 /* eight primary destinations, editable in the admin (Content → Navigation) */
 const NAV = Array.isArray(S.nav) && S.nav.length ? S.nav.filter(n=>n.show!==false).map(n=>[n.key,n.label,n.href]) : STATIC ? NAV0.map(n=>n[0]==="services"?["collections","Collections","collections.html"]:n) : NAV0;
-const logo = (tag="a") => `<${tag} ${tag==="a"?'href="index.html"':""} class="logo" ><img class="mark-img" src="assets/brand/mark-96.webp" alt="" width="44" height="44"><span><b>Eniyan <em>Tex Mart</em></b><small lang="ta">${esc(S.nameTamil)}</small></span>${tag==="a"?'<span class="sr-only"> home</span>':""}</${tag}>`;
+const logo = (tag="a") => `<${tag} ${tag==="a"?'href="/"':""} class="logo" ><img class="mark-img" src="assets/brand/mark-96.webp" alt="" width="44" height="44"><span><b>Eniyan <em>Tex Mart</em></b><small lang="ta">${esc(S.nameTamil)}</small></span>${tag==="a"?'<span class="sr-only"> home</span>':""}</${tag}>`;
 function header(page){
   const ann = (S.announcements||[]).map((a,i)=>`<span>${icon(["pin","sparkle","chat"][i%3])}${esc(a)}</span>`).join("");
   const mega = DEPTS.map(d=>`<div class="mega-col"><b class="h5">${icon(d.icon)}<a href="products.html?dept=${d.slug}" style="padding:0;color:inherit">${esc(d.name)}</a></b>${CATS.filter(c=>c.dept===d.slug).map(c=>`<a href="products.html?cat=${c.slug}">${esc(c.name)}</a>`).join("")}</div>`).join("");
-  const navLink = ([k,l,h]) => `<a href="${esc(h)}" class="${k===page?"is-active":""}" ${k===page?'aria-current="page"':""}>${esc(l)}</a>`;
+  const navLink = ([k,l,h]) => `<a href="${h==="index.html"?"/":esc(h)}" class="${k===page?"is-active":""}" ${k===page?'aria-current="page"':""}>${esc(l)}</a>`;
   return `<a class="skip" href="#main">Skip to content</a>
   <div class="topbar"><div class="wrap"><div class="l">${ann}</div><div class="r"><a href="contact.html">${icon("pin")}${esc(S.street||"48C TVS Street")}</a>${S.instagram?`<a href="${esc(S.instagram)}" target="_blank" rel="noopener" aria-label="Instagram">${icon("ig")}</a>`:""}${S.facebook?`<a href="${esc(S.facebook)}" target="_blank" rel="noopener" aria-label="Facebook">${icon("fb")}</a>`:""}</div></div></div>
   <header class="site-head" id="siteHead"><div class="wrap head-row">${logo()}

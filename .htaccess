@@ -9,6 +9,9 @@ DirectoryIndex index.php
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # one address for search engines: www.eniyantexmart.in -> eniyantexmart.in
+  RewriteCond %{HTTP_HOST} ^www\.(eniyantexmart\.in)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
   # hidden files (.env, .git …) are never served
   RewriteRule (^|/)\. - [F,L]
   # private folders next to the front controller

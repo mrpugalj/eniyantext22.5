@@ -215,3 +215,16 @@
   .bento{grid-template-columns:1fr}
   .cat-tile.big{grid-column:auto}
 }
+
+/* ---- Google reviews band (home) ---- */
+.g-reviews .eyebrow{display:inline-flex;align-items:center;gap:6px}
+.g-logo{width:16px;height:16px;flex:none}
+.g-sum{margin:10px 0 0;font-size:15px;color:var(--ink-3)}.g-sum b{font-size:18px;color:var(--ink)}
+.g-revs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin:0}
+.g-rev{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px}
+.g-rev blockquote{margin:0;font-size:14.5px;line-height:1.6;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.g-rev figcaption{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;margin-top:auto}
+.g-rev figcaption b{font-size:14px}.g-rev figcaption small{grid-column:2;font-size:12px;color:var(--muted)}
+.g-av{grid-row:span 2;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:700}
+.g-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:22px 0 0}
+@media (max-width:640px){.g-revs{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.g-rev{scroll-snap-align:start}}

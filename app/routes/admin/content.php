@@ -18,6 +18,8 @@ const ADMIN_BLOCKS = [
     'member' => ['Customer card', '', 'object', ['title' => ['Title', 'text'], 'text' => ['Text', 'area'], 'benefits' => ['Benefits, one per line', 'pairs'], 'terms' => ['Terms, one per line', 'lines']]],
     'showroom' => ['Showroom and contact links', 'Phone, WhatsApp and email are in Settings → Store.', 'object', ['address' => ['Address', 'area'], 'hours' => ['Opening hours (empty = not shown)', 'text'], 'mapQuery' => ['Text to search on the map', 'text'], 'instagram' => ['Instagram address', 'text'], 'instagramHandle' => ['Instagram name', 'text'], 'facebook' => ['Facebook address', 'text']]],
     'videos' => ['Videos', 'A video without an address shows only its photo.', 'list', ['title' => ['Title', 'text'], 'url' => ['Instagram or Facebook address', 'text'], 'poster' => ['Photo', 'img'], 'platform' => ['Platform', 'platform']]],
+    'google' => ['Google rating', 'Copy the star rating and the number of reviews shown on your Google Maps listing. The button on the home page opens this link.', 'object', ['rating' => ['Star rating (for example 4.8)', 'text'], 'count' => ['Number of Google reviews', 'text'], 'url' => ['Google Maps link', 'link']]],
+    'google_reviews' => ['Google reviews', 'Copy real reviews from your Google Maps listing, word for word. The home page shows up to 6. Never write reviews yourself.', 'list', ['name' => ['Customer name', 'text'], 'stars' => ['Stars', 'stars'], 'text' => ['Review', 'area'], 'when' => ['When (for example 2 weeks ago)', 'text']]],
     'gallery_sections' => ['Gallery albums', 'One album name per line, in the order they appear. Put photos into an album under Gallery.', 'lines', []],
 ];
 
@@ -31,7 +33,7 @@ function admin_link_ok(string $l): string { $l = trim($l); return preg_match('#^
 function admin_block_field(string $n, string $l, string $t, mixed $v): string
 {
     return match ($t) { 'area' => Ui::input($n, $l, $v, 'textarea', 'rows="2"'), 'lines' => Ui::input($n, $l, implode("\n", (array) $v), 'textarea', 'rows="4"'), 'csv' => Ui::input($n, $l, implode(', ', (array) $v)), 'pairs' => Ui::input($n, $l, implode("\n", array_map(fn ($x) => $x[1] ?? '', (array) $v)), 'textarea', 'rows="4"'), 'img' => admin_photo_field($n, $l, (string) $v),
-        'time' => Ui::input($n, $l, $v && ($x = strtotime((string) $v)) ? gmdate('Y-m-d\TH:i', $x + 19800) : '', 'datetime-local'), 'platform' => Ui::select($n, $l, ['instagram' => 'Instagram', 'facebook' => 'Facebook', 'youtube' => 'YouTube'], (string) $v), 'icon' => Ui::select($n, $l, ['saree' => 'Saree', 'shirt' => 'Shirt', 'cosmetic' => 'Cosmetics', 'appliance' => 'Appliance', 'star' => 'Star'], (string) $v), default => Ui::input($n, $l, $v) };
+        'time' => Ui::input($n, $l, $v && ($x = strtotime((string) $v)) ? gmdate('Y-m-d\TH:i', $x + 19800) : '', 'datetime-local'), 'platform' => Ui::select($n, $l, ['instagram' => 'Instagram', 'facebook' => 'Facebook', 'youtube' => 'YouTube'], (string) $v), 'stars' => Ui::select($n, $l, ['5' => '5 stars', '4' => '4 stars', '3' => '3 stars', '2' => '2 stars', '1' => '1 star'], (string) ($v ?: '5')), 'icon' => Ui::select($n, $l, ['saree' => 'Saree', 'shirt' => 'Shirt', 'cosmetic' => 'Cosmetics', 'appliance' => 'Appliance', 'star' => 'Star'], (string) $v), default => Ui::input($n, $l, $v) };
 }
 /** Posted text → stored value. $old keeps what the form does not show (such as the sign beside a benefit). */
 function admin_block_value(string $t, string $v, mixed $old, string $label): mixed
@@ -119,10 +121,16 @@ $router->post('/admin/content/block', function (Request $r) {
     try {
         if ($kind === 'lines') $v = admin_block_value('lines', $r->p('v'), null, $l);
         elseif ($kind === 'object') { $v = $old; $p = $r->arr('o'); foreach ($f as $n => [$fl, $t]) if (isset($p[$n])) $v[$n] = admin_block_value($t, trim((string) $p[$n]), $old[$n] ?? null, $fl); }
-        else { $v = []; foreach ($r->arr('i') as $i => $p) { if (!is_array($p) || !empty($p['_del'])) continue; $was = ($p['_was'] ?? '') !== '' ? ($old[(int) $p['_was']] ?? []) : []; $x = $was; $some = false; foreach ($f as $n => [$fl, $t]) { $raw = trim((string) ($p[$n] ?? '')); if ($raw !== '' && !in_array($t, ['platform', 'icon'], true)) $some = true; $x[$n] = admin_block_value($t, $raw, $was[$n] ?? null, $fl); } if ($some) $v[] = [(float) ($p['_sort'] ?: 999), $i, $x]; } usort($v, fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]); $v = array_column($v, 2); }
+        else { $v = []; foreach ($r->arr('i') as $i => $p) { if (!is_array($p) || !empty($p['_del'])) continue; $was = ($p['_was'] ?? '') !== '' ? ($old[(int) $p['_was']] ?? []) : []; $x = $was; $some = false; foreach ($f as $n => [$fl, $t]) { $raw = trim((string) ($p[$n] ?? '')); if ($raw !== '' && !in_array($t, ['platform', 'icon', 'stars'], true)) $some = true; $x[$n] = admin_block_value($t, $raw, $was[$n] ?? null, $fl); } if ($some) $v[] = [(float) ($p['_sort'] ?: 999), $i, $x]; } usort($v, fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]); $v = array_column($v, 2); }
         if ($k === 'hero') foreach ($v as &$x) { $x['code'] = strtoupper($x['code']); if (!Db::val("SELECT 1 FROM products WHERE code=? AND status='published'", [$x['code']])) throw new DomainException("Slides show published products only. “{$x['code']}” is not one."); } unset($x);
         if ($k === 'hero' && !$v) throw new DomainException('Keep at least one slide.');
         foreach (['instagram', 'facebook'] as $n) if ($k === 'showroom' && ($v[$n] ?? '') !== '' && !preg_match('#^https://(www\.)?(instagram|facebook)\.com/#', $v[$n])) throw new DomainException('Social addresses must start with https://www.instagram.com/ or https://www.facebook.com/.');
+        if ($k === 'google') {
+            if (($v['rating'] ?? '') !== '' && (!is_numeric($v['rating']) || $v['rating'] < 1 || $v['rating'] > 5)) throw new DomainException('The star rating must be a number from 1 to 5, such as 4.8.');
+            if (($v['count'] ?? '') !== '' && !ctype_digit(str_replace(',', '', $v['count']))) throw new DomainException('The number of reviews must be a whole number.');
+            if (($v['url'] ?? '') !== '' && !preg_match('#^https://(maps\.app\.goo\.gl|g\.page|(www\.)?google\.[a-z.]+/maps|maps\.google\.[a-z.]+)/#', $v['url'])) throw new DomainException('The Google Maps link must start with https://maps.app.goo.gl/ or https://www.google.com/maps/.');
+        }
+        if ($k === 'google_reviews') foreach ($v as &$x) { $x['stars'] = (string) max(1, min(5, (int) $x['stars'])); if (trim($x['name']) === '' || trim($x['text']) === '') throw new DomainException('Each review needs the customer name and the review text.'); } unset($x);
         if ($k === 'videos') foreach ($v as $x) if ($x['url'] !== '' && !preg_match('#^https://(www\.)?(instagram|facebook|youtube)\.com/|^https://youtu\.be/#', $x['url'])) throw new DomainException('Video addresses must be on Instagram, Facebook or YouTube and start with https://.');
         Content::set($k, $v, (int) $u['id']);
     } catch (DomainException $e) { return Ui::back($go, $e->getMessage() . ' Nothing was saved.', 'bad'); }

@@ -9,6 +9,8 @@ final class Storefront
     public const BOOT_JS = 'document.documentElement.className+=" js"';
 
     public const NAME = 'Eniyan Tex Mart';
+    /** The shop's Google Maps listing. Content studio → Home page → Google rating can replace it. */
+    public const GOOGLE_MAPS = 'https://maps.app.goo.gl/u4iBwmFaNdAy9FMm7';
     private const ICONS = [
         'arrow' => '<svg class="ic ic-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
         'store' => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 5.5 4h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M10 20v-5h4v5"/></svg>',
@@ -27,14 +29,16 @@ final class Storefront
     private static ?array $pages = null;
     public static function pages(): array { return self::$pages ??= json_decode((string) file_get_contents(APP_ROOT . '/views/pages.json'), true); }
 
+    public static function mapsUrl(): string { $u = (string) ((Content::get('google') ?? [])['url'] ?? ''); return $u !== '' ? $u : self::GOOGLE_MAPS; }
+
     private static function org(): array
     {
         $c = Content::get('showroom') ?? [];
         return ['@context' => 'https://schema.org', '@type' => 'ClothingStore', '@id' => self::url('#store'), 'name' => self::NAME, 'alternateName' => 'இனியன் டெக்ஸ் மார்ட்',
-            'url' => self::url(), 'logo' => self::url('assets/brand/icon-512.png'), 'image' => [self::url('assets/og/default.jpg')],
+            'url' => self::url(), 'logo' => self::url('assets/brand/icon-512.png'), 'image' => [self::url('assets/og/default.jpg'), self::url('assets/brand/logo-full.jpg')], 'hasMap' => self::mapsUrl(), 'priceRange' => '₹₹',
             'telephone' => Settings::get('support_phone'), 'email' => Settings::get('support_email'),
             'address' => ['@type' => 'PostalAddress', 'streetAddress' => Settings::get('pickup_address'), 'addressLocality' => Settings::get('pickup_city'), 'addressRegion' => Tax::STATES[Settings::get('pickup_state_code')] ?? 'Tamil Nadu', 'postalCode' => Settings::get('pickup_pin'), 'addressCountry' => 'IN'],
-            'sameAs' => array_values(array_filter([$c['instagram'] ?? '', $c['facebook'] ?? '']))];
+            'sameAs' => array_values(array_filter([$c['instagram'] ?? '', $c['facebook'] ?? '', self::mapsUrl()]))];
     }
 
     /** Full HTML document around a page body. */
@@ -61,7 +65,7 @@ final class Storefront
 <title>' . $e($p['title']) . '</title>
 <meta name="description" content="' . $e($p['desc']) . '">
 <meta name="robots" content="' . $robots . '">
-<meta name="theme-color" content="#4b1d31">
+<meta name="theme-color" content="#0a5134">
 <meta name="csrf-token" content="' . (($p['csrf'] ?? false) ? Security::csrfToken() : '') . '">
 ' . ($canon !== null ? '<link rel="canonical" href="' . $e(self::url($canon)) . '">' . "\n" : '') . '<meta property="og:site_name" content="' . self::NAME . '">
 <meta property="og:locale" content="en_IN">
@@ -71,13 +75,15 @@ final class Storefront
 ' . ($canon !== null ? '<meta property="og:url" content="' . $e(self::url($canon)) . '">' . "\n" : '') . '<meta property="og:image" content="' . $e($ogImg) . '">
 <meta property="og:image:width" content="' . (int) ($p['imgW'] ?? 1200) . '">
 <meta property="og:image:height" content="' . (int) ($p['imgH'] ?? 630) . '">
+<meta property="og:image:secure_url" content="' . $e($ogImg) . '">
 <meta property="og:image:alt" content="' . $e($p['imageAlt'] ?? self::NAME . ' — Style · Quality · Value, Rasipuram') . '">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="' . $e($p['ogTitle'] ?? $p['title']) . '">
 <meta name="twitter:description" content="' . $e($p['desc']) . '">
 <meta name="twitter:image" content="' . $e($ogImg) . '">
-<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/brand/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 ' . $preload . '
@@ -104,7 +110,7 @@ final class Storefront
     public static function staticFooter(): string
     {
         $l = [['/', 'Home'], ['products.html', 'Shop'], ['new-arrivals.html', 'New arrivals'], ['collections.html', 'Collections'], ['gallery.html', 'Gallery'], ['about.html', 'About'],
-              ['wholesale.html', 'Bulk & wedding orders'], ['services', 'Services & packages'], ['blog', 'Blog'], ['faq', 'Questions'], ['contact.html', 'Contact'], ['cart', 'Bag'], ['account', 'My orders'], ['policies/shipping', 'Shipping'], ['policies/returns', 'Returns'], ['privacy.html', 'Privacy'], ['policies/terms', 'Terms']];
+              ['wholesale.html', 'Bulk & wedding orders'], ['services', 'Services & packages'], ['blog', 'Blog'], ['faq', 'Questions'], ['contact.html', 'Contact'], [self::mapsUrl(), 'Google reviews'], ['cart', 'Bag'], ['account', 'My orders'], ['policies/shipping', 'Shipping'], ['policies/returns', 'Returns'], ['privacy.html', 'Privacy'], ['policies/terms', 'Terms']];
         return '<footer class="wrap" style="padding:32px 0"><nav aria-label="Site">' . implode(' · ', array_map(fn ($x) => '<a href="' . $x[0] . '">' . View::e($x[1]) . '</a>', $l)) . '</nav><p>'
             . self::NAME . ' · ' . View::e(Settings::get('seller_address')) . ' · <a href="tel:' . View::e(preg_replace('/[^+\d]/', '', Settings::get('support_phone'))) . '">' . View::e(Settings::get('support_phone')) . '</a></p></footer>';
     }
@@ -118,7 +124,7 @@ final class Storefront
         $ld = [];
         $lcp = null; $lcpSizes = null;
         if ($key === 'home') {
-            $main = str_replace('<!--@hero-->', self::hero($lcp), $main); $lcpSizes = '(max-width:640px) 70vw, 420px';
+            $main = str_replace(['<!--@hero-->', '<!--@reviews-->'], [self::hero($lcp), self::googleReviews()], $main); $lcpSizes = '(max-width:640px) 70vw, 420px';
             $ld[] = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => self::NAME, 'url' => self::url(), 'potentialAction' => ['@type' => 'SearchAction', 'target' => self::url('products.html?q={search_term_string}'), 'query-input' => 'required name=search_term_string']];
         }
         if (in_array($key, ['shop', 'new'], true)) {
@@ -237,6 +243,21 @@ final class Storefront
             . '<div class="slide-acts"><a class="btn btn-primary" href="' . self::productPath($p) . '"><span>Shop now</span>' . self::icon('arrow') . '</a></div></div>'
             . '<div class="slide-visual"><div class="fan">' . $fan . '<a class="card c0" href="' . self::productPath($p) . '" tabindex="-1" aria-hidden="true"><span class="ph">' . View::pic($p['img'], '', '(max-width:640px) 70vw, 420px', 'fetchpriority="high"') . '</span></a></div></div></div></div>'
             . '<div class="rail" aria-label="Featured products">' . implode('', array_map(fn ($x, $i) => '<a class="' . ($i ? '' : 'is-active') . '" href="' . self::productPath($x['p']) . '">' . View::pic($x['p']['img'], '', '64px') . '<span>' . $e($x['p']['name']) . '<small>' . $e($x['eyebrow'] ?? '') . '</small></span><i class="bar"></i></a>', $items, array_keys($items))) . '</div>';
+    }
+
+    /** Home page band: the Google rating and real reviews copied by the owner (Content studio → Home page). Links to the Google listing to read all or write one. */
+    public static function googleReviews(): string
+    {
+        $e = [View::class, 'e'];
+        $g = Content::get('google') ?? []; $url = self::mapsUrl();
+        $revs = array_slice(array_values(array_filter(Content::get('google_reviews') ?? [], fn ($r) => trim($r['text'] ?? '') !== '')), 0, 6);
+        $rating = is_numeric($g['rating'] ?? null) ? round((float) $g['rating'], 1) : null; $count = (int) str_replace(',', '', (string) ($g['count'] ?? ''));
+        $sum = $rating ? '<p class="g-sum">' . self::stars($rating) . ' <b>' . $rating . '</b> out of 5' . ($count ? ' · ' . number_format($count) . ' Google reviews' : ' on Google') . '</p>' : '';
+        $cards = implode('', array_map(fn ($r) => '<figure class="g-rev">' . self::stars((float) ($r['stars'] ?? 5)) . '<blockquote>' . nl2br($e(mb_substr(trim($r['text']), 0, 420))) . '</blockquote><figcaption><span class="g-av" aria-hidden="true">' . $e(mb_strtoupper(mb_substr(trim($r['name'] ?? ''), 0, 1))) . '</span><b>' . $e($r['name'] ?? '') . '</b>' . (trim($r['when'] ?? '') !== '' ? '<small>' . $e($r['when']) . ' · Google</small>' : '<small>Google review</small>') . '</figcaption></figure>', $revs));
+        $logo = '<svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>';
+        return '<section class="sec-alt g-reviews" id="reviews" aria-labelledby="gRevTitle"><div class="wrap"><div class="sec-center" data-reveal="up"><div class="eyebrow">' . $logo . ' Google reviews</div><h2 class="sec-title" id="gRevTitle">Loved by families <em>across Rasipuram</em></h2>' . $sum . '</div>'
+            . ($cards ? '<div class="g-revs">' . $cards . '</div>' : '')
+            . '<p class="g-acts"><a class="btn btn-primary" href="' . $e($url) . '" target="_blank" rel="noopener"><span>Read all reviews on Google</span>' . self::icon('arrow') . '</a><a class="btn btn-outline" href="' . $e($url) . '" target="_blank" rel="noopener"><span>Write a review</span></a></p></div></section>';
     }
 
     public static function crumbs(array $p): string

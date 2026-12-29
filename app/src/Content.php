@@ -2,10 +2,10 @@
 declare(strict_types=1);
 namespace App;
 
-/* Editable storefront content blocks (hero order, festival banner, member card, announcements, showroom, reels, range). */
+/* Editable storefront content blocks (hero order, festival banner, member card, announcements, showroom, reels, range, Google rating and reviews). */
 final class Content
 {
-    public const KEYS = ['hero', 'festival', 'member', 'announcements', 'showroom', 'videos', 'range', 'gallery_sections', 'nav', 'pages'];
+    public const KEYS = ['hero', 'festival', 'member', 'announcements', 'showroom', 'videos', 'range', 'gallery_sections', 'nav', 'pages', 'google', 'google_reviews'];
     private static ?array $cache = null;
 
     public static function all(): array

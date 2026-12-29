@@ -99,7 +99,7 @@ final class Ui
             . '<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/' . View::asset('assets/css/admin.css') . '"><script src="/' . View::asset('assets/js/admin.js') . '" defer></script></head>'
             . '<body class="admin' . ($nav ? '' : ' nonav') . '"><a class="skip" href="#main">Skip to content</a><header class="top">'
             . ($nav ? '<button type="button" class="iconbtn burger" data-menu aria-expanded="false" aria-controls="side" aria-label="Open menu">' . self::icon('menu') . '</button>' : '')
-            . '<a class="brand" href="/admin/"><img src="/assets/brand/logo-mark.svg" alt="" width="34" height="34"><span>Eniyan Tex Mart<small>Admin</small></span></a>'
+            . '<a class="brand" href="/admin/"><img src="/assets/brand/mark-96.webp" alt="" width="34" height="34"><span>Eniyan Tex Mart<small>Admin</small></span></a>'
             . ($u ? '<form class="lookup" action="/admin/find" method="get" role="search">' . self::icon('search') . '<label class="sr" for="find">Find an order, product, SKU, barcode or tracking number</label><input id="find" name="q" type="search" placeholder="Search orders, products, customers…" autocomplete="off"></form>' : '')
             . '<div class="topact">' . ($canAdd ? '<a class="btn add" href="/admin/products/new">' . self::icon('plus') . '<span>Add product</span></a>' : '')
             . ($u ? '<a class="iconbtn" href="/" target="_blank" rel="noopener" title="View website">' . self::icon('eye') . '<span class="sr">View website</span></a>' : '')
