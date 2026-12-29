@@ -41,4 +41,4 @@ section.flush-top{padding-top:0}
 .prose a{color:var(--brand);font-weight:600}
 
 /* responsive photos: <picture> wrapper must not change layout */
-picture{display:contents}
+picture{display:contents}picture source{display:none}

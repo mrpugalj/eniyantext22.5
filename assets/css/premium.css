@@ -90,6 +90,7 @@ h1,h2,h3,h4{font-family:var(--display);font-weight:600;letter-spacing:0;line-hei
 .seal-ring{position:absolute;z-index:3;right:clamp(10px,6%,44px);bottom:clamp(14px,8%,48px);width:104px;height:104px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#fff 55%,#fbf3df);box-shadow:0 14px 30px -14px rgba(60,35,20,.5),0 0 0 1px rgba(var(--gold-rgb),.6)}
 .seal-ring svg{position:absolute;inset:0;width:100%;height:100%;animation:m-spin 22s linear infinite}
 .seal-ring text{font:600 10px var(--font);letter-spacing:.26em;fill:var(--gold-d)}
+.seal-ring .seal-logo{width:58%;height:58%;border-radius:50%;position:relative}
 .seal-ring b{font:700 32px/1 var(--display);background:var(--foil-deep);-webkit-background-clip:text;background-clip:text;color:transparent}
 .slide-visual .qv{background:#fff}
 .rail{background:linear-gradient(0deg,var(--tint),#fff)}
@@ -382,7 +383,7 @@ h1,h2,h3,h4{font-family:var(--display);font-weight:600;letter-spacing:0;line-hei
 .cat-tile.big .pic,.cat-tile.big .pic img{border-radius:6px!important}
 @media (max-width:640px){.range{grid-template-columns:repeat(2,minmax(0,1fr))}.range a{padding:12px 6px 16px}.range small{font-size:12px}}
 
-.logo .mark-img{width:46px;height:46px;flex:none;border-radius:50%;filter:drop-shadow(0 6px 10px rgba(75,29,49,.25));transition:transform var(--dur-3) var(--ease-spring)}
+.logo .mark-img{width:54px;height:54px;flex:none;border-radius:50%;filter:drop-shadow(0 6px 10px rgba(75,29,49,.25));transition:transform var(--dur-3) var(--ease-spring)}
 .logo:hover .mark-img{transform:rotate(-8deg) scale(1.05)}
 @media (max-width:640px){.logo .mark-img{width:40px;height:40px}}
 @media (max-width:400px){.logo .mark-img{width:36px;height:36px}}

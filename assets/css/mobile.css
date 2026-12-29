@@ -49,6 +49,7 @@ main{overflow-x:clip}
   .slide.is-active .slide-copy>*{animation:none}
   .slide-tags .tag-brand,.slide-brand,.slide-copy .spec-chips,.slide-price.q{display:none}
   .slide-tags .tag-soft{padding:0;background:none;color:var(--gold-d);font-size:12.5px;font-weight:600;letter-spacing:.02em}
+  .slide-copy{grid-template-rows:auto auto 1fr}.slide-copy .slide-acts{align-self:start}
   .slide h1,.slide h2{font-size:clamp(29px,8.2vw,40px);line-height:1.02;margin:4px 0 14px;text-wrap:balance}
   .slide [data-words] .w,.slide.is-active [data-words] .w{opacity:1;animation:none}
   .slide-price{margin-bottom:12px}

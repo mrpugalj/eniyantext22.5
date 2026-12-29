@@ -35,7 +35,7 @@ final class Storefront
     {
         $c = Content::get('showroom') ?? [];
         return ['@context' => 'https://schema.org', '@type' => 'ClothingStore', '@id' => self::url('#store'), 'name' => self::NAME, 'alternateName' => 'இனியன் டெக்ஸ் மார்ட்',
-            'url' => self::url(), 'logo' => self::url('assets/brand/icon-512.png'), 'image' => [self::url('assets/og/default.jpg'), self::url('assets/brand/logo-full.jpg')], 'hasMap' => self::mapsUrl(), 'priceRange' => '₹₹',
+            'url' => self::url(), 'logo' => self::url('assets/brand/icon-512.png'), 'image' => [self::url('assets/og/eniyan-share.jpg'), self::url('assets/brand/logo-full.jpg')], 'hasMap' => self::mapsUrl(), 'priceRange' => '₹₹',
             'telephone' => Settings::get('support_phone'), 'email' => Settings::get('support_email'),
             'address' => ['@type' => 'PostalAddress', 'streetAddress' => Settings::get('pickup_address'), 'addressLocality' => Settings::get('pickup_city'), 'addressRegion' => Tax::STATES[Settings::get('pickup_state_code')] ?? 'Tamil Nadu', 'postalCode' => Settings::get('pickup_pin'), 'addressCountry' => 'IN'],
             'sameAs' => array_values(array_filter([$c['instagram'] ?? '', $c['facebook'] ?? '', self::mapsUrl()]))];
@@ -46,7 +46,7 @@ final class Storefront
     {
         $e = [View::class, 'e'];
         $canon = $p['canonical'] ?? null;
-        $ogImg = self::url($p['image'] ?? 'assets/og/default.jpg');
+        $ogImg = self::url($p['image'] ?? 'assets/og/eniyan-share.jpg');
         $ld = $p['noindex'] ?? false ? [] : array_merge([self::org()], $p['ld'] ?? []);
         $robots = ($p['noindex'] ?? false) ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1';
         $css = View::css(['fonts', 'tokens', 'motion', 'base', 'components', 'pages', 'premium', 'mobile']);
@@ -81,11 +81,11 @@ final class Storefront
 <meta name="twitter:title" content="' . $e($p['ogTitle'] ?? $p['title']) . '">
 <meta name="twitter:description" content="' . $e($p['desc']) . '">
 <meta name="twitter:image" content="' . $e($ogImg) . '">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/brand/favicon-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
+<link rel="icon" href="favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/brand/favicon-16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png?v=2">
+<link rel="manifest" href="site.webmanifest?v=2">
 ' . $preload . '
 <link rel="preload" href="assets/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 ' . $css . '
